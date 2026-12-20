@@ -285,7 +285,7 @@ function handleLogin() {
 
   let foundUser = users.find(u => u.username && u.username.toLowerCase() === usernameInput);
 
-  // Auto-restore default admin account if username is admin
+  // Auto-restore default admin/kasir account if missing
   if (!foundUser && usernameInput === 'admin') {
     foundUser = {
       id: 'USR-1',
@@ -298,6 +298,19 @@ function handleLogin() {
       createdAt: '01/10/2026'
     };
     users.unshift(foundUser);
+    saveUsers();
+  } else if (!foundUser && usernameInput === 'kasir') {
+    foundUser = {
+      id: 'USR-2',
+      name: 'Budi Santoso',
+      username: 'kasir',
+      pin: 'kasir',
+      role: 'KASIR',
+      phone: '085678912345',
+      status: 'ACTIVE',
+      createdAt: '02/10/2026'
+    };
+    users.push(foundUser);
     saveUsers();
   }
 
@@ -1079,6 +1092,12 @@ function renderHistory() {
     }
 
     const tr = document.createElement('tr');
+    const isAdminUser = currentUser && currentUser.role === 'ADMIN';
+    const editBtnHtml = isAdminUser
+      ? `<button class="btn-outline" style="padding:4px 8px; font-size:12px; min-height:34px; display:inline-flex; align-items:center; gap:4px; margin-left:4px; color:var(--primary); border-color:var(--primary-border);" onclick='openEditTrx("${h.id}")' title="Edit Transaksi">
+          <i data-lucide="edit-3" style="width:13px;height:13px;"></i> Edit
+        </button>`
+      : '';
     tr.innerHTML = `
       <td><strong>${h.id}</strong></td>
       <td>${h.time} WIB</td>
@@ -1090,9 +1109,7 @@ function renderHistory() {
         <button class="btn-outline" style="padding:4px 8px; font-size:12px; min-height:34px; display:inline-flex; align-items:center; gap:4px;" onclick='openReceiptModal("${h.id}")' title="Lihat Struk">
           <i data-lucide="receipt" style="width:13px;height:13px;"></i> Struk
         </button>
-        <button class="btn-outline" style="padding:4px 8px; font-size:12px; min-height:34px; display:inline-flex; align-items:center; gap:4px; margin-left:4px; color:var(--primary); border-color:var(--primary-border);" onclick='openEditTrx("${h.id}")' title="Edit Transaksi">
-          <i data-lucide="edit-3" style="width:13px;height:13px;"></i> Edit
-        </button>
+        ${editBtnHtml}
       </td>
     `;
     tbody.appendChild(tr);
@@ -1105,6 +1122,9 @@ let editingTrxId = null;
 let editingTrxItems = [];
 
 window.openEditTrx = function(id) {
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    return showToast('Akses ditolak: hanya Administrator yang dapat mengoreksi transaksi.', 'error');
+  }
   const trx = history.find(t => t.id === id);
   if (!trx) return showToast('Transaksi tidak ditemukan', 'error');
 
